@@ -1,0 +1,129 @@
+{
+  "info": {
+    "name": "Volunteer Shift Hub - Spring Boot Lab 02",
+    "description": "Every endpoint plus the error cases named in the brief. Set {{baseUrl}}; {{profileId}} and {{listingId}} are captured automatically by the two create requests.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:8080" },
+    { "key": "profileId", "value": "1" },
+    { "key": "listingId", "value": "1" }
+  ],
+  "item": [
+    {
+      "name": "Organizer profiles",
+      "item": [
+        {
+          "name": "create profile (201)",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('201 Created', () => pm.response.to.have.status(201));",
+            "pm.collectionVariables.set('profileId', pm.response.json().id);"
+          ] } }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/profiles",
+            "body": { "mode": "raw", "raw": "{\n  \"organizationName\": \"River Cleanup Collective\",\n  \"contactEmail\": \"river-team@example.test\",\n  \"mission\": \"Organizes riverside cleanups\",\n  \"causes\": [\"environment\"]\n}" }
+          }
+        },
+        { "name": "findAll profiles (200)", "request": { "method": "GET", "url": "{{baseUrl}}/api/profiles" } },
+        { "name": "findById profile (200)", "request": { "method": "GET", "url": "{{baseUrl}}/api/profiles/{{profileId}}" } },
+        {
+          "name": "replace profile - PUT full state (200)",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/profiles/{{profileId}}",
+            "body": { "mode": "raw", "raw": "{\n  \"organizationName\": \"River Cleanup Collective v2\",\n  \"contactEmail\": \"river-team@example.test\",\n  \"mission\": \"Replaced\",\n  \"causes\": [\"environment\", \"water\"]\n}" }
+          }
+        },
+        {
+          "name": "patch profile - one field, rest preserved (200)",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/profiles/{{profileId}}",
+            "body": { "mode": "raw", "raw": "{\n  \"mission\": \"Updated mission only\"\n}" }
+          }
+        },
+        { "name": "searchByTag profile - mixed case (200)", "request": { "method": "GET", "url": "{{baseUrl}}/api/profiles/search?tag=ENVIRONMENT" } }
+      ]
+    },
+    {
+      "name": "Volunteer shifts",
+      "item": [
+        {
+          "name": "create listing (201)",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('201 Created', () => pm.response.to.have.status(201));",
+            "pm.collectionVariables.set('listingId', pm.response.json().id);"
+          ] } }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/listings",
+            "body": { "mode": "raw", "raw": "{\n  \"title\": \"Riverside sorting shift\",\n  \"description\": \"Saturday 09:00 at the east entrance\",\n  \"tags\": [\"cleanup\"],\n  \"ownerId\": {{profileId}}\n}" }
+          }
+        },
+        { "name": "findAll listings (200)", "request": { "method": "GET", "url": "{{baseUrl}}/api/listings" } },
+        { "name": "findById listing (200)", "request": { "method": "GET", "url": "{{baseUrl}}/api/listings/{{listingId}}" } },
+        {
+          "name": "replace listing - PUT (200)",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/listings/{{listingId}}",
+            "body": { "mode": "raw", "raw": "{\n  \"title\": \"Riverside sorting shift (updated)\",\n  \"description\": \"Saturday 10:00 at the east entrance\",\n  \"tags\": [\"cleanup\", \"weekend\"],\n  \"ownerId\": {{profileId}}\n}" }
+          }
+        },
+        {
+          "name": "patch listing - one field (200)",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/listings/{{listingId}}",
+            "body": { "mode": "raw", "raw": "{\n  \"description\": \"Meeting point moved to the west gate\"\n}" }
+          }
+        },
+        { "name": "searchByTag listing - mixed case (200)", "request": { "method": "GET", "url": "{{baseUrl}}/api/listings/search?tag=CleanUp" } },
+        { "name": "searchByTag listing - no match (200, empty array)", "request": { "method": "GET", "url": "{{baseUrl}}/api/listings/search?tag=nothing-matches-this" } },
+        { "name": "findByOwnerId - existing owner (200)", "request": { "method": "GET", "url": "{{baseUrl}}/api/listings/by-owner/{{profileId}}" } }
+      ]
+    },
+    {
+      "name": "Error cases",
+      "item": [
+        {
+          "name": "duplicate contact email (409)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/profiles",
+            "body": { "mode": "raw", "raw": "{\n  \"organizationName\": \"Copycat\",\n  \"contactEmail\": \"river-team@example.test\",\n  \"mission\": \"duplicate\",\n  \"causes\": []\n}" }
+          }
+        },
+        {
+          "name": "invalid input - blank name, bad email (400)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/profiles",
+            "body": { "mode": "raw", "raw": "{\n  \"organizationName\": \"\",\n  \"contactEmail\": \"not-an-email\"\n}" }
+          }
+        },
+        { "name": "missing profile (404)", "request": { "method": "GET", "url": "{{baseUrl}}/api/profiles/99999" } },
+        { "name": "missing listing (404)", "request": { "method": "GET", "url": "{{baseUrl}}/api/listings/99999" } },
+        { "name": "listings for unknown owner (404)", "request": { "method": "GET", "url": "{{baseUrl}}/api/listings/by-owner/99999" } },
+        {
+          "name": "create listing with unknown owner (404)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/listings",
+            "body": { "mode": "raw", "raw": "{\n  \"title\": \"Orphan shift\",\n  \"description\": \"no such owner\",\n  \"tags\": [],\n  \"ownerId\": 99999\n}" }
+          }
+        }
+      ]
+    }
+  ]
+}
